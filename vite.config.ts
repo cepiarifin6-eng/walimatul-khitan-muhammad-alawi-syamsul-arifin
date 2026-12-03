@@ -38,8 +38,14 @@ export default defineConfig(() => {
                 } else if (/\.(?:html|js|css)$/.test(entry.name)) {
                   const contents = fs.readFileSync(filePath, 'utf-8');
                   const rewritten = contents
-                    .replaceAll('/src/assets/', `${base}src/assets/`)
-                    .replaceAll('/assets/', `${base}assets/`);
+                    .replace(
+                      new RegExp(`(?<!/${repositoryName})/src/assets/`, 'g'),
+                      `${base}src/assets/`,
+                    )
+                    .replace(
+                      new RegExp(`(?<!/${repositoryName})/assets/`, 'g'),
+                      `${base}assets/`,
+                    );
                   if (rewritten !== contents) fs.writeFileSync(filePath, rewritten, 'utf-8');
                 }
               }
