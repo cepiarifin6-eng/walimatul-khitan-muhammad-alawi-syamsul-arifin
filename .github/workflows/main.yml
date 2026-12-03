@@ -47,3 +47,6 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+return {
+  base: '/walimatul-khitan-muhammad-alawi-syamsul-arifin/',
+  plugins: [
