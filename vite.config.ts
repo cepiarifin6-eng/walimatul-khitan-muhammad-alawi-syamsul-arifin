@@ -4,26 +4,23 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
-  const repositoryName = process.env.GITHUB_REPOSITORY?.split('/')[1] ??
-    'walimatul-khitan-muhammad-alawi-syamsul-arifin';
-  const base = process.env.GITHUB_ACTIONS === 'true' ? `/${repositoryName}/` : '/';
+const repositoryName = 'walimatul-khitan-muhammad-alawi-syamsul-arifin';
+const base = process.env.GITHUB_ACTIONS === 'true' ? `/${repositoryName}/` : '/';
 
+export default defineConfig(() => {
   return {
+    // GitHub Pages serves this project from /<repository-name>/ rather than /
     base,
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies src/assets into dist/ so generated root-relative asset URLs resolve.
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'copy-and-fix-static-assets-for-pages',
         apply: 'build',
         closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
+          if (error) return;
+
           const distDir = path.resolve(__dirname, 'dist');
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
@@ -31,21 +28,19 @@ export default defineConfig(() => {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
 
-          // Root-relative public asset URLs need the project path on GitHub Pages.
+          // App assets use root-relative URLs. Prefix them with the Pages project path.
           if (process.env.GITHUB_ACTIONS === 'true' && fs.existsSync(distDir)) {
             const rewriteAssetUrls = (directory: string): void => {
               for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
                 const filePath = path.join(directory, entry.name);
                 if (entry.isDirectory()) {
                   rewriteAssetUrls(filePath);
-                } else if (/\.(?:html|js|css|json)$/.test(entry.name)) {
+                } else if (/\.(?:html|js|css)$/.test(entry.name)) {
                   const contents = fs.readFileSync(filePath, 'utf-8');
                   const rewritten = contents
                     .replaceAll('/src/assets/', `${base}src/assets/`)
                     .replaceAll('/assets/', `${base}assets/`);
-                  if (rewritten !== contents) {
-                    fs.writeFileSync(filePath, rewritten, 'utf-8');
-                  }
+                  if (rewritten !== contents) fs.writeFileSync(filePath, rewritten, 'utf-8');
                 }
               }
             };
