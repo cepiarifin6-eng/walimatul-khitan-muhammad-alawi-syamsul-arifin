@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-script: "Alex Brush", "Playfair Display", cursive;
+  --color-maroon: #5B1418;
+  --color-maroon-dark: #430D10;
+  --color-gold: #C99E48;
+  --color-gold-light: #E5C170;
+  --color-gold-dark: #966B1F;
+  --color-batik-teal: #3B7A7A;
+  --color-pearl: #FCFBF8;
+  --color-ink: #241718;
+  --color-ink-muted: #5F4E4F;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-maroon);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+}
+
+.font-script {
+  font-family: var(--font-script);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
