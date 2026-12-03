@@ -2,7 +2,7 @@
 // Invokes audio.play() synchronously within the user gesture handler so iOS Safari
 // and Android Chrome permit playback immediately when "Buka Undangan" is clicked.
 
-const AUDIO_SRC = '/assets/aistudio/Sundanese_Village_mp3_17b61e1a.mp3';
+const AUDIO_SRC = `${import.meta.env.BASE_URL}assets/aistudio/Sundanese_Village_mp3_17b61e1a.mp3`;
 
 class BackgroundMusicPlayer {
   private audio: HTMLAudioElement | null = null;

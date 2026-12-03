@@ -65,7 +65,8 @@ export function RsvpSection({ initialGuestName = '' }: RsvpSectionProps) {
 
       try {
         const res = await fetch('/api/rsvp');
-        if (res.ok) {
+        const isJson = res.headers.get('content-type')?.includes('application/json');
+        if (res.ok && isJson) {
           const data = (await res.json()) as { entries?: RsvpEntry[] };
           if (active && Array.isArray(data.entries)) {
             const merged =
@@ -126,7 +127,8 @@ export function RsvpSection({ initialGuestName = '' }: RsvpSectionProps) {
         }),
       });
 
-      if (res.ok) {
+      const isJson = res.headers.get('content-type')?.includes('application/json');
+      if (res.ok && isJson) {
         const data = (await res.json()) as { entries?: RsvpEntry[]; entry?: RsvpEntry };
         const updated = Array.isArray(data.entries)
           ? data.entries

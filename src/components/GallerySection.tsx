@@ -12,19 +12,19 @@ interface PhotoItem {
 
 const GALLERY_PHOTOS: PhotoItem[] = [
   {
-    src: '/assets/aistudio/Potret_Tradisional_Modern_Anak_Jawa_1e4714e9.png',
+    src: `${import.meta.env.BASE_URL}assets/aistudio/Potret_Tradisional_Modern_Anak_Jawa_1e4714e9.png`,
     alt: 'Muhammad Alawi Syamsul Arifin berdiri anggun mengenakan beskap hitam, bros emas, dan blangkon batik',
     caption: 'Gagah dalam Balutan Beskap & Blangkon',
     subcaption: 'Muhammad Alawi Syamsul Arifin',
   },
   {
-    src: '/assets/aistudio/Potret_Formal_Batik_Nusantara_ef5a5c33.png',
+    src: `${import.meta.env.BASE_URL}assets/aistudio/Potret_Formal_Batik_Nusantara_ef5a5c33.png`,
     alt: 'Syam duduk tenang di kursi dengan busana adat beskap hitam dan kain batik Nusantara',
     caption: 'Potret Formal Batik Nusantara',
     subcaption: 'Putra Pertama Bpk. Cepi Arifin & Ibu Ai Fatimah',
   },
   {
-    src: '/assets/aistudio/Potret_Anak_dalam_Busana_Batik_Tradisional_b323e16c.png',
+    src: `${import.meta.env.BASE_URL}assets/aistudio/Potret_Anak_dalam_Busana_Batik_Tradisional_b323e16c.png`,
     alt: 'Syam duduk bersila mengenakan beskap dan kain batik tradisional motif emas',
     caption: 'Langkah Awal Menuju Keshalihan',
     subcaption: 'Doa & Harapan Terbaik untuk Syam',

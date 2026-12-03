@@ -53,27 +53,105 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [profileImgError, setProfileImgError] = useState(false);
   const timersRef = useRef<number[]>([]);
+  const rafIdRef = useRef<number | null>(null);
   const userScrolledRef = useRef(false);
+
+  const stopAutoScroll = () => {
+    if (rafIdRef.current !== null) {
+      window.cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+    document.documentElement.style.scrollBehavior = '';
+  };
 
   const clearAllTimers = () => {
     for (const id of timersRef.current) {
       window.clearTimeout(id);
     }
     timersRef.current = [];
+    stopAutoScroll();
+  };
+
+  const startReadingAutoScroll = () => {
+    if (userScrolledRef.current) return;
+    stopAutoScroll();
+
+    document.documentElement.style.scrollBehavior = 'auto';
+    let virtualY = window.scrollY;
+    let lastTimestamp = performance.now();
+
+    const step = (now: number) => {
+      if (userScrolledRef.current) {
+        stopAutoScroll();
+        return;
+      }
+
+      const dtSeconds = Math.min((now - lastTimestamp) / 1000, 0.1);
+      lastTimestamp = now;
+
+      // Kecepatan baca standar yang santai (~42 px/dtk di ponsel, ~36 px/dtk di desktop)
+      const speedPxPerSec = window.innerWidth < 768 ? 42 : 36;
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+
+      if (virtualY >= maxScroll - 2) {
+        stopAutoScroll();
+        return;
+      }
+
+      virtualY = Math.min(maxScroll, virtualY + speedPxPerSec * dtSeconds);
+      window.scrollTo(0, virtualY);
+      rafIdRef.current = window.requestAnimationFrame(step);
+    };
+
+    rafIdRef.current = window.requestAnimationFrame(step);
   };
 
   useEffect(() => {
-    const markUserScrolled = () => {
+    const cancelOnUserAction = () => {
       userScrolledRef.current = true;
+      stopAutoScroll();
     };
-    window.addEventListener('wheel', markUserScrolled, { passive: true });
-    window.addEventListener('touchstart', markUserScrolled, { passive: true });
+    const cancelOnNavKey = (e: KeyboardEvent) => {
+      if (
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowUp' ||
+        e.key === 'PageDown' ||
+        e.key === 'PageUp' ||
+        e.key === 'Home' ||
+        e.key === 'End' ||
+        e.key === ' '
+      ) {
+        cancelOnUserAction();
+      }
+    };
+    const cancelOnAnchorOrInput = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (
+        target.closest('a[href^="#"]') ||
+        target.closest('input, textarea, select, form')
+      ) {
+        cancelOnUserAction();
+      }
+    };
+
+    window.addEventListener('wheel', cancelOnUserAction, { passive: true });
+    window.addEventListener('touchstart', cancelOnUserAction, { passive: true });
+    window.addEventListener('keydown', cancelOnNavKey);
+    document.addEventListener('pointerdown', cancelOnAnchorOrInput, { passive: true });
+    document.addEventListener('focusin', cancelOnAnchorOrInput);
 
     return () => {
       clearAllTimers();
       serenityAudio.pause();
-      window.removeEventListener('wheel', markUserScrolled);
-      window.removeEventListener('touchstart', markUserScrolled);
+      window.removeEventListener('wheel', cancelOnUserAction);
+      window.removeEventListener('touchstart', cancelOnUserAction);
+      window.removeEventListener('keydown', cancelOnNavKey);
+      document.removeEventListener('pointerdown', cancelOnAnchorOrInput);
+      document.removeEventListener('focusin', cancelOnAnchorOrInput);
     };
   }, []);
 
@@ -95,7 +173,7 @@ export default function App() {
       return;
     }
 
-    // 1. Sweep Batik curtain doors inward to meet at the center (00:01)
+    // 1. Sweep Batik curtain doors inward gracefully to meet at the center
     setCurtainPhase('closing');
 
     // 2. While curtain is closed at center, swap CoverScreen -> Main Invitation
@@ -103,25 +181,22 @@ export default function App() {
       setIsOpened(true);
       setCurtainPhase('closed');
       window.scrollTo({ top: 0, behavior: 'auto' });
-    }, 520);
+    }, 820);
 
-    // 3. Part the Batik curtain doors outward to reveal Maroon Hero (00:02 - 00:03)
+    // 3. Part the Batik curtain doors outward slowly to reveal Maroon Hero
     const t2 = window.setTimeout(() => {
       setCurtainPhase('opening');
-    }, 880);
+    }, 1340);
 
     // 4. Unmount curtain overlay after doors finish parting
     const t3 = window.setTimeout(() => {
       setCurtainPhase('idle');
-    }, 2150);
+    }, 3150);
 
-    // 5. Gently scroll down to Bismillah & Oval Portrait (00:09 - 00:12) unless user already scrolled
+    // 5. Tahan tampilan pembuka cukup lama agar terbaca santai, lalu auto-scroll perlahan ke bawah
     const t4 = window.setTimeout(() => {
-      if (!userScrolledRef.current) {
-        const salamEl = document.getElementById('salam');
-        salamEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 3900);
+      startReadingAutoScroll();
+    }, 7500);
 
     timersRef.current.push(t1, t2, t3, t4);
   };
@@ -221,7 +296,7 @@ export default function App() {
                   <motion.div
                     initial={{ opacity: 0, x: -48 }}
                     animate={{ opacity: 0.95, x: 0 }}
-                    transition={{ duration: 1.0, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 1.4, delay: 0.9, ease: [0.16, 1, 0.3, 1] }}
                     className="w-full max-w-lg flex justify-start mb-8 sm:mb-12"
                   >
                     <MegaMendungCloud className="w-32 sm:w-44 h-auto" />
@@ -231,7 +306,7 @@ export default function App() {
                     <motion.p
                       initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.65, delay: 0.9, ease: [0.16, 1, 0.3, 1] }}
+                      transition={{ duration: 0.9, delay: 1.35, ease: [0.16, 1, 0.3, 1] }}
                       className="font-serif text-sm sm:text-base tracking-[0.14em] text-[#F3E7C8]"
                     >
                       Syukuran Walimatul Khitan
@@ -240,7 +315,7 @@ export default function App() {
                     <motion.h1
                       initial={{ opacity: 0, y: 16, scale: 0.94 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{ duration: 0.9, delay: 1.25, ease: [0.16, 1, 0.3, 1] }}
+                      transition={{ duration: 1.25, delay: 1.85, ease: [0.16, 1, 0.3, 1] }}
                       className="mt-4 font-script text-5xl sm:text-6xl lg:text-7xl text-[#E5C170] leading-[1.16] drop-shadow-sm"
                     >
                       Muhammad Alawi
@@ -250,7 +325,7 @@ export default function App() {
                     <motion.p
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.65, delay: 1.7, ease: [0.16, 1, 0.3, 1] }}
+                      transition={{ duration: 0.9, delay: 2.45, ease: [0.16, 1, 0.3, 1] }}
                       className="mt-4 font-serif text-sm sm:text-base text-[#F3E7C8]/90 tracking-wide"
                     >
                       Sabtu, 26 Desember 2026
@@ -260,7 +335,7 @@ export default function App() {
                   <motion.div
                     initial={{ opacity: 0, x: 48 }}
                     animate={{ opacity: 0.95, x: 0 }}
-                    transition={{ duration: 1.0, delay: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 1.4, delay: 1.05, ease: [0.16, 1, 0.3, 1] }}
                     className="w-full max-w-lg flex justify-end mt-8 sm:mt-12"
                   >
                     <MegaMendungCloud className="w-32 sm:w-44 h-auto scale-x-[-1]" />
@@ -270,7 +345,7 @@ export default function App() {
                     href="#salam"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 0.85 }}
-                    transition={{ duration: 0.6, delay: 2.0 }}
+                    transition={{ duration: 0.8, delay: 2.9 }}
                     aria-label="Gulir ke isi undangan"
                     className="mt-8 inline-flex flex-col items-center gap-1 text-xs text-[#F3E7C8]/80 hover:text-[#E5C170] transition-colors"
                   >
@@ -319,7 +394,7 @@ export default function App() {
                         <div className="w-full h-full rounded-full overflow-hidden border border-[#5B1418]/20 bg-[#F4EFE4]">
                           {!profileImgError ? (
                             <img
-                              src="/assets/aistudio/Potret_Formal_Batik_Nusantara_ef5a5c33.png"
+                              src={`${import.meta.env.BASE_URL}assets/aistudio/Potret_Formal_Batik_Nusantara_ef5a5c33.png`}
                               alt="Muhammad Alawi Syamsul Arifin mengenakan beskap hitam dan blangkon batik"
                               referrerPolicy="no-referrer"
                               onError={() => setProfileImgError(true)}
@@ -581,7 +656,7 @@ export default function App() {
                       : '-100%',
                 }}
                 transition={{
-                  duration: curtainPhase === 'opening' ? 1.15 : 0.48,
+                  duration: curtainPhase === 'opening' ? 1.75 : 0.78,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 className="w-1/2 h-full"
@@ -597,7 +672,7 @@ export default function App() {
                       : '100%',
                 }}
                 transition={{
-                  duration: curtainPhase === 'opening' ? 1.15 : 0.48,
+                  duration: curtainPhase === 'opening' ? 1.75 : 0.78,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 className="w-1/2 h-full"
